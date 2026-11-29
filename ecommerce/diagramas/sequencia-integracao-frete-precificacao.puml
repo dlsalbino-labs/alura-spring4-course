@@ -1,0 +1,61 @@
+@startuml
+title Fluxo: Integração com Serviços de Frete e Precificação
+
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 10
+
+box "Ecommerce App" #LightGreen
+participant "PedidoService" as Service
+participant "ClienteFrete<br>(RestTemplate)" as Frete
+participant "ClientePrecificacao<br>(Http Interface)" as Precificacao
+end box
+
+box "Serviços Externos" #LightCoral
+participant "Serviço Frete<br>(:8082)" as SvcFrete
+participant "Serviço Precificação<br>(:8081)" as SvcPrec
+end box
+
+== Fluxo de Precificação ==
+
+Service -> Precificacao : obterAjustePreco(emailCliente)
+activate Precificacao
+
+Precificacao -> SvcPrec : GET /api/v1/ajuste?cliente={email}
+activate SvcPrec
+
+SvcPrec --> Precificacao : BigDecimal (0.95 = -5%)
+deactivate SvcPrec
+
+Precificacao --> Service : ajustePercentual
+deactivate Precificacao
+
+note right of Precificacao
+Spring 6.1+ HTTP Interface
+
+Proxy criado via
+HttpServiceProxyFactory
+end note
+
+== Fluxo de Frete ==
+
+Service -> Frete : obterCotacaoFrete(emailCliente)
+activate Frete
+
+Frete -> SvcFrete : GET /api/v1/cotacao?cliente={email}
+activate SvcFrete
+
+SvcFrete --> Frete : BigDecimal (25.50)
+deactivate SvcFrete
+
+Frete --> Service : valorFrete
+deactivate Frete
+
+note right of Frete
+Usa RestTemplate
+
+Injetado via construtor
+
+@Value("${integracao.frete.url}")
+end note
+
+@enduml

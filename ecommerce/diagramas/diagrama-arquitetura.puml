@@ -1,0 +1,40 @@
+@startuml diagrama-arquitetura
+title Arquitetura Geral — Ecommerce (Spring Boot)
+
+skinparam componentStyle rectangle
+skinparam nodesep 60
+skinparam ranksep 60
+
+cloud "Cliente\n(Web/Mobile/Postman)" as Cliente
+
+node "Ecommerce App\n(Spring Boot :8080)" as App {
+    rectangle "REST Controllers" as REST
+    rectangle "Services\n(PedidoService, ProdutoService)" as SVC
+    rectangle "Security\n(OAuth2 JWT)" as SEC
+    rectangle "Kafka Producer" as KPROD
+    rectangle "Clients\n(Frete, Precificação)" as CLI
+}
+
+database "PostgreSQL 16\n(:5432)" as PG
+
+queue "Apache Kafka\n(:9092)" as KAFKA {
+    rectangle "tópico:\npedido-criado" as TOPIC
+}
+
+node "Serviço Frete\n(:8082)" as SvcFrete
+node "Serviço Precificação\n(:8081)" as SvcPrec
+
+cloud "Keycloak\n(issuer-uri)" as KC
+
+Cliente --> REST : HTTP/JSON
+REST --> SEC : intercepta
+SEC --> KC : valida JWT (JWKS)
+REST --> SVC
+SVC --> PG : JDBC / JPA
+SVC --> KPROD
+KPROD --> TOPIC : publish
+SVC --> CLI
+CLI --> SvcFrete : GET /api/v1/cotacao
+CLI --> SvcPrec : GET /api/v1/ajuste
+
+@enduml

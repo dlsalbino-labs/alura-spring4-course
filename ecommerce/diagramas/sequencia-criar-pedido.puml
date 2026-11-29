@@ -1,0 +1,75 @@
+@startuml sequencia-criar-pedido
+title Fluxo: Criar Pedido (POST /api/v1/pedidos)
+
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 10
+skinparam BoxPadding 10
+
+box "Cliente" #LightBlue
+    actor "Cliente\n(API)" as Cliente
+end box
+
+box "Ecommerce App" #LightGreen
+    participant "PedidoController" as Controller
+    participant "PedidoService" as Service
+    participant "ProdutoService" as ProdService
+    participant "TodosPedidos\n(JPA)" as RepoPedido
+    participant "TodosClientes\n(JPA)" as RepoCliente
+    participant "ProdutorEventoPedido\n(Kafka)" as Kafka
+end box
+
+box "Banco de Dados" #LightYellow
+    database "PostgreSQL" as DB
+end box
+
+box "Mensageria" #LightCoral
+    participant "Kafka\n(pedido-criado)" as Topic
+end box
+
+Cliente -> Controller: POST /api/v1/pedidos {clienteId, itens}
+activate Controller
+
+Controller -> Service: criar(clienteId, produtoIds, quantidades)
+activate Service
+
+Service -> RepoCliente: findById(clienteId)
+activate RepoCliente
+RepoCliente -> DB: SELECT * FROM clientes
+DB --> RepoCliente: Cliente
+RepoCliente --> Service: Cliente
+deactivate RepoCliente
+
+loop para cada item
+    Service -> ProdService: buscarPorId(produtoId)
+    activate ProdService
+    ProdService --> Service: Produto
+    deactivate ProdService
+    Service -> Service: pedido.adicionarItem(produto, quantidade)
+end
+
+Service -> RepoPedido: save(pedido)
+activate RepoPedido
+RepoPedido -> DB: INSERT INTO pedidos + itens
+DB --> RepoPedido: pedido (com ID)
+RepoPedido --> Service: Pedido persistido
+deactivate RepoPedido
+
+Service -> Kafka: publicarPedidoCriado(evento)
+activate Kafka
+Kafka -> Topic: send("pedido-criado", evento)
+Topic --> Kafka: offset
+deactivate Kafka
+
+Service --> Controller: Pedido
+deactivate Service
+
+Controller --> Cliente: 201 Created /api/v1/pedidos/{id}
+deactivate Controller
+
+note over Service, DB
+  @Transactional garante atomicidade:
+  se o Kafka falhar, o rollback do banco
+  NÃO ocorre (fire-and-forget após commit JPA).
+end note
+
+@enduml

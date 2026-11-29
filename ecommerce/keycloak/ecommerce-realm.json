@@ -1,0 +1,45 @@
+{
+    "realm": "ecommerce",
+    "enabled": true,
+    "sslRequired": "none",
+    "registrationAllowed": false,
+    "loginWithEmailAllowed": true,
+    "duplicateEmailsAllowed": false,
+    "resetPasswordAllowed": false,
+    "editUsernameAllowed": false,
+    "bruteForceProtected": false,
+    "clients": [
+        {
+            "clientId": "ecommerce-client",
+            "name": "Ecommerce Client",
+            "enabled": true,
+            "protocol": "openid-connect",
+            "publicClient": true,
+            "directAccessGrantsEnabled": true,
+            "serviceAccountsEnabled": false,
+            "redirectUris": [
+                "http://localhost:8080/*"
+            ],
+            "webOrigins": [
+                "http://localhost:8080"
+            ]
+        }
+    ],
+    "users": [
+        {
+            "username": "joao",
+            "enabled": true,
+            "email": "joao@email.com",
+            "emailVerified": true,
+            "firstName": "João",
+            "lastName": "Silva",
+            "credentials": [
+                {
+                    "type": "password",
+                    "value": "123456",
+                    "temporary": false
+                }
+            ]
+        }
+    ]
+}

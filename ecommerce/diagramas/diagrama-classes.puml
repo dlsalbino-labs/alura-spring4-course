@@ -1,0 +1,154 @@
+@startuml diagrama-classes
+title Diagrama de Classes — Ecommerce
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+package "entity" {
+    class Cliente {
+        - id: Long
+        - nome: String
+        - email: String
+        + getId(): Long
+        + getNome(): String
+        + getEmail(): String
+    }
+
+    class Produto {
+        - id: Long
+        - nome: String
+        - descricao: String
+        - preco: BigDecimal
+        + getId(): Long
+        + getNome(): String
+        + getPreco(): BigDecimal
+    }
+
+    class Pedido {
+        - id: Long
+        - cliente: Cliente
+        - itens: List<ItemPedido>
+        - valorTotal: BigDecimal
+        - status: String
+        - criadoEm: Instant
+        + adicionarItem(produto, quantidade): void
+        + recalcularTotal(): void
+        + getValorTotal(): BigDecimal
+        + getStatus(): String
+        - prePersist(): void
+    }
+
+    class ItemPedido {
+        - id: Long
+        - pedido: Pedido
+        - produto: Produto
+        - quantidade: int
+        - precoUnitario: BigDecimal
+        + getSubtotal(): BigDecimal
+    }
+}
+
+package "repository" {
+    interface TodosClientes {
+        + findById(Long): Optional<Cliente>
+        + save(Cliente): Cliente
+        + findAll(): List<Cliente>
+    }
+
+    interface TodosProdutos {
+        + findById(Long): Optional<Produto>
+        + save(Produto): Produto
+        + findAll(): List<Produto>
+    }
+
+    interface TodosPedidos {
+        + findById(Long): Optional<Pedido>
+        + save(Pedido): Pedido
+        + findAll(): List<Pedido>
+        + delete(Pedido): void
+    }
+}
+
+package "service" {
+    class PedidoService {
+        - repositorio: TodosPedidos
+        - repositorioCliente: TodosClientes
+        - produtoService: ProdutoService
+        - produtorEvento: ProdutorEventoPedido
+        + criar(clienteId, produtoIds, quantidades): Pedido
+        + buscarPorId(id): Pedido
+    }
+
+    class ProdutoService {
+        - repositorio: TodosProdutos
+        + criar(produto): Produto
+        + listarTodos(): List<Produto>
+        + buscarPorId(id): Produto
+    }
+}
+
+package "kafka" {
+    class ProdutorEventoPedido {
+        - kafkaTemplate: KafkaTemplate<String, Object>
+        + publicarPedidoCriado(evento): void
+    }
+
+    class EventoPedidoCriado <<record>> {
+        pedidoId: Long
+        clienteId: Long
+        valorTotal: BigDecimal
+        cotacaoFrete: String
+        versaoSchema: String
+        criadoEm: Instant
+    }
+}
+
+package "client" {
+    class ClienteFrete {
+        - restTemplate: RestTemplate
+        - urlBase: String
+        + obterCotacaoFrete(email): BigDecimal
+    }
+
+    interface ClientePrecificacao {
+        + obterAjustePreco(email): BigDecimal
+    }
+}
+
+package "controller" {
+    class PedidoController {
+        - service: PedidoService
+        + criar(requisicao): ResponseEntity<RespostaPedido>
+        + buscarPorId(id): ResponseEntity<RespostaPedido>
+    }
+
+    class ProdutoController {
+        - service: ProdutoService
+        + criar(requisicao): ResponseEntity<RespostaProduto>
+        + listar(): ResponseEntity<List<RespostaProduto>>
+        + buscarPorId(id): ResponseEntity<RespostaProduto>
+    }
+}
+
+' Relacionamentos
+Cliente "1" -- "0..*" Pedido
+Pedido "1" -- "1..*" ItemPedido
+Produto "1" -- "0..*" ItemPedido
+
+TodosClientes ..> Cliente
+TodosProdutos ..> Produto
+TodosPedidos ..> Pedido
+
+PedidoService --> TodosPedidos
+PedidoService --> TodosClientes
+PedidoService --> ProdutoService
+PedidoService --> ProdutorEventoPedido
+
+ProdutoService --> TodosProdutos
+
+PedidoController --> PedidoService
+ProdutoController --> ProdutoService
+
+ProdutorEventoPedido --> EventoPedidoCriado
+
+@enduml

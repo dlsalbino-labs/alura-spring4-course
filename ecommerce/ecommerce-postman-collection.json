@@ -1,0 +1,369 @@
+{
+    "info": {
+        "name": "Ecommerce API",
+        "description": "Coleção de chamadas para a API de e-commerce (Spring Boot 4).\n\n## Como usar\n1. Suba a infraestrutura: `docker compose up -d`\n2. Rode a aplicação: `./mvnw spring-boot:run`\n3. Execute a requisição **Obter Token** na pasta `Autenticação` para gerar o JWT.\n4. O token é salvo automaticamente na variável `{{token}}` e usado nas chamadas de Pedidos.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base-url",
+            "value": "http://localhost:8080",
+            "type": "string"
+        },
+        {
+            "key": "keycloak-url",
+            "value": "http://localhost:8180",
+            "type": "string"
+        },
+        {
+            "key": "realm",
+            "value": "ecommerce",
+            "type": "string"
+        },
+        {
+            "key": "client_id",
+            "value": "ecommerce-client",
+            "type": "string"
+        },
+        {
+            "key": "username",
+            "value": "joao",
+            "type": "string"
+        },
+        {
+            "key": "password",
+            "value": "123456",
+            "type": "string"
+        },
+        {
+            "key": "token",
+            "value": "",
+            "type": "string"
+        },
+        {
+            "key": "produto-id",
+            "value": "1",
+            "type": "string"
+        },
+        {
+            "key": "pedido-id",
+            "value": "1",
+            "type": "string"
+        }
+    ],
+    "item": [
+        {
+            "name": "Autenticação",
+            "item": [
+                {
+                    "name": "Obter Token (Keycloak)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "if (json.access_token) {",
+                                    "    pm.collectionVariables.set('token', json.access_token);",
+                                    "    console.log('Token salvo com sucesso!');",
+                                    "} else {",
+                                    "    console.log('Erro: token não encontrado na resposta');",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/x-www-form-urlencoded"
+                            }
+                        ],
+                        "body": {
+                            "mode": "urlencoded",
+                            "urlencoded": [
+                                {
+                                    "key": "grant_type",
+                                    "value": "password",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "client_id",
+                                    "value": "{{client_id}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "username",
+                                    "value": "{{username}}",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "password",
+                                    "value": "{{password}}",
+                                    "type": "text"
+                                }
+                            ]
+                        },
+                        "url": {
+                            "raw": "{{keycloak-url}}/realms/{{realm}}/protocol/openid-connect/token",
+                            "host": [
+                                "{{keycloak-url}}"
+                            ],
+                            "path": [
+                                "realms",
+                                "{{realm}}",
+                                "protocol",
+                                "openid-connect",
+                                "token"
+                            ]
+                        },
+                        "description": "Obtém um JWT do Keycloak e salva automaticamente na variável `{{token}}`."
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Produtos (Público)",
+            "description": "Endpoints de produtos — não exigem autenticação.",
+            "item": [
+                {
+                    "name": "Criar Produto",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "if (json.id) {",
+                                    "    pm.collectionVariables.set('produto-id', json.id);",
+                                    "    console.log('Produto criado com ID: ' + json.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"nome\": \"Notebook Dell Inspiron\",\n  \"descricao\": \"Notebook 16GB RAM, SSD 512GB\",\n  \"preco\": 3500.00\n}"
+                        },
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/produtos",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "produtos"
+                            ]
+                        },
+                        "description": "Cria um novo produto. O ID retornado é salvo em `{{produto-id}}`."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Criar Produto 2",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"nome\": \"Mouse Logitech MX\",\n  \"descricao\": \"Mouse sem fio ergonômico\",\n  \"preco\": 250.00\n}"
+                        },
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/produtos",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "produtos"
+                            ]
+                        },
+                        "description": "Cria um segundo produto para ter mais opções ao criar pedidos."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Listar Produtos",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/produtos",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "produtos"
+                            ]
+                        },
+                        "description": "Lista todos os produtos cadastrados."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Buscar Produto por ID",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/produtos/{{produto-id}}",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "produtos",
+                                "{{produto-id}}"
+                            ]
+                        },
+                        "description": "Busca um produto pelo ID (variável `{{produto-id}}`)."
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "Pedidos (Autenticado)",
+            "description": "Endpoints de pedidos — exigem JWT via header `Authorization: Bearer {{token}}`.",
+            "item": [
+                {
+                    "name": "Criar Pedido",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var json = pm.response.json();",
+                                    "if (json.id) {",
+                                    "    pm.collectionVariables.set('pedido-id', json.id);",
+                                    "    console.log('Pedido criado com ID: ' + json.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"clienteId\": 1,\n  \"itens\": [\n    {\n      \"produtoId\": {{produto-id}},\n      \"quantidade\": 2\n    }\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/pedidos",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pedidos"
+                            ]
+                        },
+                        "description": "Cria um pedido. Requer JWT válido. O ID retornado é salvo em `{{pedido-id}}`."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Buscar Pedido por ID",
+                    "request": {
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/pedidos/{{pedido-id}}",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pedidos",
+                                "{{pedido-id}}"
+                            ]
+                        },
+                        "description": "Busca um pedido pelo ID (variável `{{pedido-id}}`). Requer JWT válido."
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Criar Pedido (sem token) — deve falhar",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n  \"clienteId\": 1,\n  \"itens\": [\n    {\n      \"produtoId\": {{produto-id}},\n      \"quantidade\": 1\n    }\n  ]\n}"
+                        },
+                        "url": {
+                            "raw": "{{base-url}}/api/v1/pedidos",
+                            "host": [
+                                "{{base-url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "v1",
+                                "pedidos"
+                            ]
+                        },
+                        "description": "Teste negativo: criar pedido sem token. Deve retornar 401 Unauthorized."
+                    },
+                    "response": []
+                }
+            ]
+        }
+    ]
+}

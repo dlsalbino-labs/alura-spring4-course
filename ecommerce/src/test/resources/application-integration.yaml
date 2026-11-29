@@ -1,0 +1,29 @@
+spring:
+  flyway:
+    enabled: true
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        format_sql: true
+
+  kafka:
+    producer:
+      key-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: ecommerce-pedido-group-integration
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "br.com.alura.ecommerce.kafka"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: br.com.alura.ecommerce.kafka.EventoPedidoCriado
+
+# Para testes de integração, desabilita a validação real do JWT
+spring.security.oauth2.resourceserver.jwt.issuer-uri: http://localhost:8080/realms/ecommerce

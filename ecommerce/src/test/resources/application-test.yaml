@@ -1,0 +1,44 @@
+spring:
+  flyway:
+    enabled: false
+
+  application:
+    name: ecommerce
+
+  cloud:
+    refresh:
+      enabled: false
+
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+
+  kafka:
+    bootstrap-servers: ${spring.embedded.kafka.brokers:localhost:9092}
+    producer:
+      key-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    consumer:
+      group-id: ecommerce-pedido-group-test
+      auto-offset-reset: earliest
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "br.com.alura.ecommerce.kafka"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: br.com.alura.ecommerce.kafka.EventoPedidoCriado
+
+integracao:
+  precificacao:
+    url: http://localhost:8081
+  frete:
+    url: http://localhost:8082
