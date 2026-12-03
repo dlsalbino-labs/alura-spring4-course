@@ -6,7 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 
@@ -16,12 +16,12 @@ public class ClienteFrete {
     private static final Logger logger = LoggerFactory.getLogger(ClienteFrete.class);
     private static final BigDecimal FRETE_PADRAO = new BigDecimal("20.00");
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final String urlBase;
 
-    public ClienteFrete(RestTemplate restTemplate,
+    public ClienteFrete(RestClient restClient,
                         @Value("${integracao.frete.url:http://localhost:8082}") String urlBase) {
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.urlBase = urlBase;
     }
 
@@ -29,7 +29,11 @@ public class ClienteFrete {
     public BigDecimal obterCotacaoFrete(String emailCliente) {
         var url = urlBase + "/api/v1/cotacao?cliente=" + emailCliente;
         logger.info("evento=frete_chamada_inicio cliente={} endpoint={}", emailCliente, url);
-        var cotacao = restTemplate.getForObject(url, BigDecimal.class);
+        var cotacao = restClient
+                .get()
+                .uri(url)
+                .retrieve()
+                .body(BigDecimal.class);
         logger.info("evento=frete_chamada_sucesso cliente={} cotacao={}", emailCliente, cotacao);
         return cotacao;
     }

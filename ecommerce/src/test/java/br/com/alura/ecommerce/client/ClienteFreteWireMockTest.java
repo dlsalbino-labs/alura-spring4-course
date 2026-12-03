@@ -6,7 +6,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
 
@@ -26,7 +26,7 @@ class ClienteFreteWireMockTest {
         servidorWireMock.start();
         WireMock.configureFor("localhost", 18089);
 
-        clienteFrete = new ClienteFrete(new RestTemplate(), "http://localhost:18089");
+        clienteFrete = new ClienteFrete(RestClient.create(), "http://localhost:18089");
     }
 
     @AfterEach

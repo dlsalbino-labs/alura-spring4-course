@@ -24,9 +24,9 @@ public class PedidoService {
     private final ProdutorEventoPedido produtorEvento;
 
     public PedidoService(TodosPedidos repositorio,
-            TodosClientes repositorioCliente,
-            ProdutoService produtoService,
-            ProdutorEventoPedido produtorEvento) {
+                         TodosClientes repositorioCliente,
+                         ProdutoService produtoService,
+                         ProdutorEventoPedido produtorEvento) {
         this.repositorio = repositorio;
         this.repositorioCliente = repositorioCliente;
         this.produtoService = produtoService;

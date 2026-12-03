@@ -15,8 +15,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -39,130 +44,140 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Integracao: JWT real com WireMock simulando Keycloak")
 class JwtKeycloakIntegracaoTest {
 
-        @Autowired
-        private MockMvc mockMvc;
+    @Autowired
+    private MockMvc mockMvc;
 
-        private static WireMockServer keycloakMock;
-        private static RSAKey rsaKey;
-        private static String issuerUrl;
+    private static WireMockServer keycloakMock;
+    private static RSAKey rsaKey;
+    private static String issuerUrl;
 
-        @BeforeAll
-        static void setUp() throws Exception {
-                rsaKey = gerarChaveRSA();
-                keycloakMock = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
-                keycloakMock.start();
+    @BeforeAll
+    static void setUp() throws Exception {
+        rsaKey = gerarChaveRSA();
+        keycloakMock = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
+        keycloakMock.start();
 
-                int port = keycloakMock.port();
-                issuerUrl = "http://localhost:" + port + "/realms/ecommerce";
+        int port = keycloakMock.port();
+        issuerUrl = "http://localhost:" + port + "/realms/ecommerce";
 
-                var openidConfig = "{\"issuer\":\"" + issuerUrl + "\","
-                                + "\"jwks_uri\":\"" + issuerUrl + "/protocol/openid-connect/certs\"}";
+        var openidConfig = "{\"issuer\":\"" + issuerUrl + "\","
+                + "\"jwks_uri\":\"" + issuerUrl + "/protocol/openid-connect/certs\"}";
 
-                keycloakMock.stubFor(WireMock
-                                .get(WireMock.urlEqualTo("/realms/ecommerce/.well-known/openid-configuration"))
-                                .willReturn(WireMock.okJson(openidConfig)));
+        keycloakMock.stubFor(WireMock
+                .get(WireMock.urlEqualTo("/realms/ecommerce/.well-known/openid-configuration"))
+                .willReturn(WireMock.okJson(openidConfig)));
 
-                var jwkSet = new JWKSet(rsaKey.toPublicJWK()).toString();
-                keycloakMock.stubFor(WireMock
-                                .get(WireMock.urlEqualTo("/realms/ecommerce/protocol/openid-connect/certs"))
-                                .willReturn(WireMock.okJson(jwkSet)));
+        var jwkSet = new JWKSet(rsaKey.toPublicJWK()).toString();
+        keycloakMock.stubFor(WireMock
+                .get(WireMock.urlEqualTo("/realms/ecommerce/protocol/openid-connect/certs"))
+                .willReturn(WireMock.okJson(jwkSet)));
+    }
+
+    @AfterAll
+    static void tearDown() {
+        if (keycloakMock != null) {
+            keycloakMock.stop();
         }
+    }
 
-        @AfterAll
-        static void tearDown() {
-                if (keycloakMock != null) {
-                        keycloakMock.stop();
-                }
+    @TestConfiguration
+    static class JwtWireMockConfig {
+
+        @Bean("testJwtDecoder")
+        @Primary
+        JwtDecoder testJwtDecoder() throws Exception {
+            return NimbusJwtDecoder.withPublicKey(rsaKey.toRSAPublicKey()).build();
         }
+    }
 
-        @DynamicPropertySource
-        static void configurarIssuer(DynamicPropertyRegistry registry) {
-                registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
-                                () -> issuerUrl);
-        }
+    @DynamicPropertySource
+    static void configurarIssuer(DynamicPropertyRegistry registry) {
+        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri",
+                () -> issuerUrl);
+    }
 
-        @Test
-        @DisplayName("GET /produtos sem token deve retornar 200 (endpoint publico)")
-        void devePermitirProdutosSemToken() throws Exception {
-                mockMvc.perform(get("/api/v1/produtos"))
-                                .andExpect(status().isOk());
-        }
+    @Test
+    @DisplayName("GET /produtos sem token deve retornar 200 (endpoint publico)")
+    void devePermitirProdutosSemToken() throws Exception {
+        mockMvc.perform(get("/api/v1/produtos"))
+                .andExpect(status().isOk());
+    }
 
-        @Test
-        @DisplayName("GET /pedidos sem token deve retornar 401")
-        void deveRejeitarSemToken() throws Exception {
-                mockMvc.perform(get("/api/v1/pedidos/1"))
-                                .andExpect(status().isUnauthorized());
-        }
+    @Test
+    @DisplayName("GET /pedidos sem token deve retornar 401")
+    void deveRejeitarSemToken() throws Exception {
+        mockMvc.perform(get("/api/v1/pedidos/1"))
+                .andExpect(status().isUnauthorized());
+    }
 
-        @Test
-        @DisplayName("GET /pedidos com JWT real assinado deve passar da camada de seguranca")
-        void deveAceitarJwtRealAssinado() throws Exception {
-                var token = gerarJwtValido();
+    @Test
+    @DisplayName("GET /pedidos com JWT real assinado deve passar da camada de seguranca")
+    void deveAceitarJwtRealAssinado() throws Exception {
+        var token = gerarJwtValido();
 
-                mockMvc.perform(get("/api/v1/pedidos")
-                                .header("Authorization", "Bearer " + token))
-                                .andExpect(result -> {
-                                        int status = result.getResponse().getStatus();
-                                        if (status == 401 || status == 403) {
-                                                throw new AssertionError(
-                                                                "JWT valido nao deveria ser bloqueado, mas retornou "
-                                                                                + status);
-                                        }
-                                });
-        }
+        mockMvc.perform(get("/api/v1/pedidos")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(result -> {
+                    int status = result.getResponse().getStatus();
+                    if (status == 401 || status == 403) {
+                        throw new AssertionError(
+                                "JWT valido nao deveria ser bloqueado, mas retornou "
+                                        + status);
+                    }
+                });
+    }
 
-        @Test
-        @DisplayName("GET /pedidos com JWT expirado deve retornar 401")
-        void deveRejeitarJwtExpirado() throws Exception {
-                var token = gerarJwtExpirado();
+    @Test
+    @DisplayName("GET /pedidos com JWT expirado deve retornar 401")
+    void deveRejeitarJwtExpirado() throws Exception {
+        var token = gerarJwtExpirado();
 
-                mockMvc.perform(get("/api/v1/pedidos/1")
-                                .header("Authorization", "Bearer " + token))
-                                .andExpect(status().isUnauthorized());
-        }
+        mockMvc.perform(get("/api/v1/pedidos/1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
 
-        private String gerarJwtValido() throws Exception {
-                return gerarJwt(Instant.now().plusSeconds(300));
-        }
+    private String gerarJwtValido() throws Exception {
+        return gerarJwt(Instant.now().plusSeconds(300));
+    }
 
-        private String gerarJwtExpirado() throws Exception {
-                return gerarJwt(Instant.now().minusSeconds(60));
-        }
+    private String gerarJwtExpirado() throws Exception {
+        return gerarJwt(Instant.now().minusSeconds(60));
+    }
 
-        private String gerarJwt(Instant expiracao) throws Exception {
-                var privateKey = rsaKey.toRSAPrivateKey();
+    private String gerarJwt(Instant expiracao) throws Exception {
+        var privateKey = rsaKey.toRSAPrivateKey();
 
-                var claims = new JWTClaimsSet.Builder()
-                                .issuer(issuerUrl)
-                                .subject("test-client")
-                                .audience(List.of("account"))
-                                .expirationTime(Date.from(expiracao))
-                                .issueTime(Date.from(Instant.now()))
-                                .jwtID(UUID.randomUUID().toString())
-                                .build();
+        var claims = new JWTClaimsSet.Builder()
+                .issuer(issuerUrl)
+                .subject("test-client")
+                .audience(List.of("account"))
+                .expirationTime(Date.from(expiracao))
+                .issueTime(Date.from(Instant.now()))
+                .jwtID(UUID.randomUUID().toString())
+                .build();
 
-                var header = new JWSHeader.Builder(
-                                JWSAlgorithm.RS256)
-                                .keyID(rsaKey.getKeyID())
-                                .build();
+        var header = new JWSHeader.Builder(
+                JWSAlgorithm.RS256)
+                .keyID(rsaKey.getKeyID())
+                .build();
 
-                var signedJWT = new SignedJWT(header, claims);
-		var signer = new RSASSASigner(privateKey);
-                signedJWT.sign(signer);
+        var signedJWT = new SignedJWT(header, claims);
+        var signer = new RSASSASigner(privateKey);
+        signedJWT.sign(signer);
 
-                return signedJWT.serialize();
-        }
+        return signedJWT.serialize();
+    }
 
-        private static RSAKey gerarChaveRSA() throws Exception {
-                KeyPairGenerator gen = KeyPairGenerator
-                                .getInstance("RSA");
-                gen.initialize(2048);
-                var keyPair = gen.generateKeyPair();
+    private static RSAKey gerarChaveRSA() throws Exception {
+        KeyPairGenerator gen = KeyPairGenerator
+                .getInstance("RSA");
+        gen.initialize(2048);
+        var keyPair = gen.generateKeyPair();
 
-                return new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
-                                .privateKey((RSAPrivateKey) keyPair.getPrivate())
-                                .keyID(UUID.randomUUID().toString())
-                                .build();
-        }
+        return new RSAKey.Builder((RSAPublicKey) keyPair.getPublic())
+                .privateKey((RSAPrivateKey) keyPair.getPrivate())
+                .keyID(UUID.randomUUID().toString())
+                .build();
+    }
 }

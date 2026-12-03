@@ -13,7 +13,7 @@ import java.lang.annotation.Target;
  * quando o Docker não está disponível (desligado ou não instalado).
  */
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ ElementType.TYPE, ElementType.METHOD })
+@Target({ElementType.TYPE, ElementType.METHOD})
 @ExtendWith(EnabledIfDockerAvailable.DockerAvailableCondition.class)
 public @interface EnabledIfDockerAvailable {
 

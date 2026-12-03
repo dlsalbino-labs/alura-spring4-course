@@ -2,3 +2,4 @@
 **/target/*.class
 *.class
 servico-parceiro/target/
+.idea/
