@@ -17,15 +17,16 @@ public class ConfiguracaoSeguranca {
     @Bean
     public SecurityFilterChain cadeiaFiltros(HttpSecurity http) throws Exception {
         http
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/produtos/**").permitAll()
-                .requestMatchers("/api/v1/pedidos/**").authenticated()
-                .requestMatchers("/actuator/**").permitAll()
-                .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .anyRequest().authenticated())
-            .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .csrf(AbstractHttpConfigurer::disable)
-            .oauth2ResourceServer(oauth2 -> oauth2.jwt(_ -> {}));
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/produtos/**").permitAll()
+                        .requestMatchers("/api/v1/pedidos/**").authenticated()
+                        .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .anyRequest().authenticated())
+                .sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(AbstractHttpConfigurer::disable)
+                .oauth2ResourceServer(oauth2 -> oauth2.jwt(_ -> {
+                }));
         logger.info("evento=seguranca_configurada regras=produtos_publico,pedidos_autenticado,actuator_publico");
         return http.build();
     }

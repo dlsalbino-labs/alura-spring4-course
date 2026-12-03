@@ -38,6 +38,6 @@ stubrunner:
 
 integracao:
   precificacao:
-    url: http://localhost:${stubrunner.runningstubs.servico-parceiro.port}
+    url: http://localhost:8081
   frete:
-    url: http://localhost:${stubrunner.runningstubs.servico-parceiro.port}
+    url: http://localhost:8082

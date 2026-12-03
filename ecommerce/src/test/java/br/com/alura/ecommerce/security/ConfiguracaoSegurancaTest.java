@@ -6,11 +6,13 @@ import br.com.alura.ecommerce.service.PedidoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,8 +39,8 @@ class ConfiguracaoSegurancaTest {
     @DisplayName("POST /pedidos sem token deve retornar 401 ou 403 (nao autorizado)")
     void deveRetornar401Ou403NoPostSemToken() throws Exception {
         int status = mockMvc.perform(post("/api/v1/pedidos")
-                .contentType("application/json")
-                .content("{\"clienteId\":1,\"itens\":[]}"))
+                        .contentType("application/json")
+                        .content("{\"clienteId\":1,\"itens\":[]}"))
                 .andReturn()
                 .getResponse()
                 .getStatus();
@@ -58,7 +60,7 @@ class ConfiguracaoSegurancaTest {
                 .thenReturn(pedidoMock);
 
         mockMvc.perform(get("/api/v1/pedidos/1")
-                .with(jwt()))
+                        .with(jwt()))
                 .andExpect(status().isOk());
     }
 
@@ -66,9 +68,9 @@ class ConfiguracaoSegurancaTest {
     @DisplayName("POST /pedidos com token JWT valido deve passar da camada de seguranca")
     void devePermitirPostComJwtValido() throws Exception {
         mockMvc.perform(post("/api/v1/pedidos")
-                .with(jwt())
-                .contentType("application/json")
-                .content("{\"clienteId\":1,\"itens\":[]}"))
+                        .with(jwt())
+                        .contentType("application/json")
+                        .content("{\"clienteId\":1,\"itens\":[]}"))
                 .andExpect(result -> {
                     int status = result.getResponse().getStatus();
                     if (status == 401 || status == 403) {

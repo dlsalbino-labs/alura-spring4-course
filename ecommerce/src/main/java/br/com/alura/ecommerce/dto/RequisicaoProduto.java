@@ -4,6 +4,7 @@ import br.com.alura.ecommerce.entity.Produto;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
 import org.springframework.lang.Nullable;
+
 import java.math.BigDecimal;
 
 public record RequisicaoProduto(

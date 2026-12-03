@@ -12,4 +12,3 @@
         <appender-ref ref="JSON_CONSOLE"/>
     </root>
 </configuration>
-

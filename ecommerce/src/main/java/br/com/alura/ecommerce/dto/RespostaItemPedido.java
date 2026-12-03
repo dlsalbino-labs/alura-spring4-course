@@ -1,6 +1,7 @@
 package br.com.alura.ecommerce.dto;
 
 import br.com.alura.ecommerce.entity.ItemPedido;
+
 import java.math.BigDecimal;
 
 public record RespostaItemPedido(
